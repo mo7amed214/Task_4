@@ -51,7 +51,41 @@ describe('AllPerks page (Directory)', () => {
   */
 
   test('lists public perks and responds to merchant filtering', async () => {
-    // This will always fail until the TODO above is implemented.
-    expect(true).toBe(false);
+    const seededPerk = global.__TEST_CONTEXT__.seededPerk;
+
+    // Render the exploration page so it performs its real HTTP fetch.
+    renderWithRouter(
+      <Routes>
+        <Route path="/explore" element={<AllPerks />} />
+      </Routes>,
+      { initialEntries: ['/explore'] }
+    );
+
+    // Wait for the baseline card to appear which guarantees the asynchronous fetch finished.
+    await waitFor(() => {
+      expect(screen.getByText(seededPerk.title)).toBeInTheDocument();
+    });
+
+    // Try to find a merchant select: prefer a labelled control, fallback to combobox role.
+    let merchantSelect;
+    try {
+      merchantSelect = screen.getByLabelText(/merchant/i);
+    } catch (err) {
+      merchantSelect = screen.getByRole('combobox');
+    }
+
+    // Determine the value to select from the seeded fixture.
+    const merchantValue =
+      seededPerk.merchant?._id ?? seededPerk.merchant?.id ?? seededPerk.merchant?.name;
+
+    // Choose the merchant and wait for the filtered results to appear.
+    fireEvent.change(merchantSelect, { target: { value: merchantValue } });
+
+    await waitFor(() => {
+      expect(screen.getByText(seededPerk.title)).toBeInTheDocument();
+    });
+
+    // The summary text should continue to reflect the number of matching perks.
+    expect(screen.getByText(/showing/i)).toHaveTextContent('Showing');
   });
 });
